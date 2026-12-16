@@ -17,6 +17,10 @@
 
 // Input
 varying vec3 vPositionW;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), to use the position of its eye
+    flat varying highp uint vEyeLayer;
+#endif
 
 #ifdef NORMAL
 varying vec3 vNormalW;
@@ -108,7 +112,11 @@ void main(void) {
 
 
 
+#ifdef MULTIVIEW
+	vec3 viewDirectionW = normalize((vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz) - vPositionW);
+#else
 	vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
+#endif
 
 	// Base color
 	vec4 baseColor = vec4(1., 1., 1., 1.);

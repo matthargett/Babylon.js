@@ -541,6 +541,9 @@ export class ObjectRenderer {
         ubo.addUniform("view", 16);
         ubo.addUniform("projection", 16);
         ubo.addUniform("vEyePosition", 4);
+        if (isMultiview) {
+            ubo.addUniform("vEyePositionR", 4);
+        }
         ubo.addUniform("inverseProjection", 16);
         // the temporal data of the view, for WGSL shaders (see Scene.finalizeSceneUbo)
         if (engine.isWebGPU) {

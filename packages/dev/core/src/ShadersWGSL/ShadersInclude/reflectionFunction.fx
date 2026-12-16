@@ -103,6 +103,15 @@ fn computeSkyBoxCoords(positionW: vec3f, reflectionMatrix: mat4x4f) -> vec3f
 #ifdef REFLECTION
 fn computeReflectionCoords(worldPos: vec4f, worldNormal: vec3f) -> vec3f
 {
+#if defined(REFLECTIONMAP_EQUIRECTANGULAR) || defined(REFLECTIONMAP_PLANAR) || defined(REFLECTIONMAP_CUBIC)
+	#ifdef MULTIVIEW
+		// the position of the eye of the view rendered
+		let eyePositionW: vec3f = select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
+	#else
+		let eyePositionW: vec3f = scene.vEyePosition.xyz;
+	#endif
+#endif
+
 #ifdef REFLECTIONMAP_MIRROREDEQUIRECTANGULAR_FIXED
 	var direction: vec3f = normalize(fragmentInputs.vDirectionW);
 	return computeMirroredFixedEquirectangularCoords(worldPos, worldNormal, direction);
@@ -114,7 +123,7 @@ fn computeReflectionCoords(worldPos: vec4f, worldNormal: vec3f) -> vec3f
 #endif
 
 #ifdef REFLECTIONMAP_EQUIRECTANGULAR
-	return computeEquirectangularCoords(worldPos, worldNormal, scene.vEyePosition.xyz, uniforms.reflectionMatrix);
+	return computeEquirectangularCoords(worldPos, worldNormal, eyePositionW, uniforms.reflectionMatrix);
 #endif
 
 #ifdef REFLECTIONMAP_SPHERICAL
@@ -122,14 +131,14 @@ fn computeReflectionCoords(worldPos: vec4f, worldNormal: vec3f) -> vec3f
 #endif
 
 #ifdef REFLECTIONMAP_PLANAR
-	return computePlanarCoords(worldPos, worldNormal, scene.vEyePosition.xyz, uniforms.reflectionMatrix);
+	return computePlanarCoords(worldPos, worldNormal, eyePositionW, uniforms.reflectionMatrix);
 #endif
 
 #ifdef REFLECTIONMAP_CUBIC
 	#ifdef USE_LOCAL_REFLECTIONMAP_CUBIC
-    	return computeCubicLocalCoords(worldPos, worldNormal, scene.vEyePosition.xyz, uniforms.reflectionMatrix, uniforms.vReflectionSize, uniforms.vReflectionPosition);
+    	return computeCubicLocalCoords(worldPos, worldNormal, eyePositionW, uniforms.reflectionMatrix, uniforms.vReflectionSize, uniforms.vReflectionPosition);
 	#else
-    	return computeCubicCoords(worldPos, worldNormal, scene.vEyePosition.xyz, uniforms.reflectionMatrix);
+    	return computeCubicCoords(worldPos, worldNormal, eyePositionW, uniforms.reflectionMatrix);
 	#endif
 #endif
 

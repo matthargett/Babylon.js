@@ -23,6 +23,7 @@ import { CreateBox } from "core/Meshes/Builders/boxBuilder";
 import { type Mesh } from "core/Meshes/mesh";
 import { Scene } from "core/scene";
 import { sceneUboDeclarationWGSL } from "core/ShadersWGSL/ShadersInclude/sceneUboDeclaration";
+import { sceneUboDeclaration } from "core/Shaders/ShadersInclude/sceneUboDeclaration";
 
 import "core/Engines/Extensions/engine.multiview";
 import "core/Lights/Shadows/shadowGeneratorSceneComponent";
@@ -238,6 +239,96 @@ describe("Stereo rendering", () => {
             const struct = sceneUboDeclarationWGSL.shader.slice(sceneUboDeclarationWGSL.shader.indexOf("struct Scene"), sceneUboDeclarationWGSL.shader.indexOf("};"));
             const members = [...struct.matchAll(/(\w+)\s*:\s*[\w<>]+\s*,/g)].map((match) => match[1]);
             expect(scene._multiviewSceneUbo!.getUniformNames()).toEqual(members);
+        });
+
+        it("declares the uniforms of the GLSL scene block, in std140 order, in the multiview scene UBO", () => {
+            scene._createMultiviewUbo();
+
+            const block = sceneUboDeclaration.shader.slice(sceneUboDeclaration.shader.indexOf("uniform Scene"), sceneUboDeclaration.shader.indexOf("};"));
+            const members = [...block.matchAll(/\b(?:mat4|vec4)\s+(\w+)\s*;/g)].map((match) => match[1]);
+            expect(scene._multiviewSceneUbo!.getUniformNames()).toEqual(members);
+        });
+    });
+
+    describe("eye positions", () => {
+        // The eye positions the scene UBO holds: the left eye's (or the only one's) and the right eye's
+        function EyePositions(): { left: number[]; right: number[] | null } {
+            const ubo = scene.getSceneUniformBuffer() as any;
+            const at = (name: string) =>
+                ubo.has(name) ? Array.from(ubo._bufferData.subarray(ubo._uniformLocations[name], ubo._uniformLocations[name] + 4) as Float32Array) : null;
+            return { left: at("vEyePosition")!, right: at("vEyePositionR") };
+        }
+
+        // A position in the UBO, as float32
+        function Position(expected: Vector3, w: number) {
+            return [expect.closeTo(expected.x, 5), expect.closeTo(expected.y, 5), expect.closeTo(expected.z, 5), w];
+        }
+
+        it("gives each eye its own position in multiview, for its own specular highlights, reflections and parallax", () => {
+            const { parent, left, right } = CreateRig(scene, true);
+            scene._createMultiviewUbo();
+            scene.updateTransformMatrix(true);
+            scene.finalizeSceneUbo();
+
+            const eyes = EyePositions();
+            // the left-handed scene, not mirrored, flips the normals the shaders derive (see Scene.bindEyePosition)
+            expect(eyes.left).toEqual(Position(left.globalPosition, -1));
+            expect(eyes.right).toEqual(Position(right.globalPosition, -1));
+            // not the head's: both eyes would see the same highlights
+            expect(eyes.left[0]).not.toBeCloseTo(parent.globalPosition.x, 3);
+            expect(eyes.right![0]).not.toBeCloseTo(eyes.left[0], 3);
+        });
+
+        it("moves the right eye's position with the right eye alone", () => {
+            const { left, right } = CreateRig(scene, true);
+            scene._createMultiviewUbo();
+            scene.updateTransformMatrix(true);
+            scene.finalizeSceneUbo();
+
+            right.position.x += 0.01;
+            right.getViewMatrix(true);
+            scene.updateTransformMatrix();
+            scene.finalizeSceneUbo();
+
+            const eyes = EyePositions();
+            expect(eyes.left).toEqual(Position(left.globalPosition, -1));
+            expect(eyes.right).toEqual(Position(right.globalPosition, -1));
+        });
+
+        it("subtracts the floating origin from both eyes", () => {
+            const { left, right } = CreateRig(scene, true);
+            scene._createMultiviewUbo();
+            const offset = new Vector3(100, 0, -50);
+            vi.spyOn(scene, "floatingOriginOffset", "get").mockReturnValue(offset);
+            scene.updateTransformMatrix(true);
+            scene.finalizeSceneUbo();
+
+            const eyes = EyePositions();
+            expect(eyes.left).toEqual(Position(left.globalPosition.subtract(offset), -1));
+            expect(eyes.right).toEqual(Position(right.globalPosition.subtract(offset), -1));
+        });
+
+        it("gives both eyes a forced view position", () => {
+            CreateRig(scene, true);
+            scene._createMultiviewUbo();
+            scene.updateTransformMatrix(true);
+            const forced = new Vector3(1, 2, 3);
+            scene._forcedViewPosition = forced;
+            scene.finalizeSceneUbo();
+
+            const eyes = EyePositions();
+            expect(eyes.left).toEqual(Position(forced, -1));
+            expect(eyes.right).toEqual(Position(forced, -1));
+        });
+
+        it("keeps the camera's position in the UBO of a single view", () => {
+            const { parent } = CreateRig(scene, false);
+            scene.updateTransformMatrix(true);
+            scene.finalizeSceneUbo();
+
+            const eyes = EyePositions();
+            expect(eyes.left).toEqual(Position(parent.globalPosition, -1));
+            expect(eyes.right).toBeNull();
         });
     });
 

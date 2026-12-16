@@ -103,6 +103,15 @@ vec3 computeSkyBoxCoords(vec3 positionW, mat4 reflectionMatrix)
 #ifdef REFLECTION
 vec3 computeReflectionCoords(vec4 worldPos, vec3 worldNormal)
 {
+#if defined(REFLECTIONMAP_EQUIRECTANGULAR) || defined(REFLECTIONMAP_PLANAR) || defined(REFLECTIONMAP_CUBIC)
+	#ifdef MULTIVIEW
+		// the position of the eye of the view rendered
+		vec3 eyePositionW = vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz;
+	#else
+		vec3 eyePositionW = vEyePosition.xyz;
+	#endif
+#endif
+
 #ifdef REFLECTIONMAP_MIRROREDEQUIRECTANGULAR_FIXED
 	vec3 direction = normalize(vDirectionW);
 	return computeMirroredFixedEquirectangularCoords(worldPos, worldNormal, direction);
@@ -114,7 +123,7 @@ vec3 computeReflectionCoords(vec4 worldPos, vec3 worldNormal)
 #endif
 
 #ifdef REFLECTIONMAP_EQUIRECTANGULAR
-	return computeEquirectangularCoords(worldPos, worldNormal, vEyePosition.xyz, reflectionMatrix);
+	return computeEquirectangularCoords(worldPos, worldNormal, eyePositionW, reflectionMatrix);
 #endif
 
 #ifdef REFLECTIONMAP_SPHERICAL
@@ -122,14 +131,14 @@ vec3 computeReflectionCoords(vec4 worldPos, vec3 worldNormal)
 #endif
 
 #ifdef REFLECTIONMAP_PLANAR
-	return computePlanarCoords(worldPos, worldNormal, vEyePosition.xyz, reflectionMatrix);
+	return computePlanarCoords(worldPos, worldNormal, eyePositionW, reflectionMatrix);
 #endif
 
 #ifdef REFLECTIONMAP_CUBIC
 	#ifdef USE_LOCAL_REFLECTIONMAP_CUBIC
-    	return computeCubicLocalCoords(worldPos, worldNormal, vEyePosition.xyz, reflectionMatrix, vReflectionSize, vReflectionPosition);
+    	return computeCubicLocalCoords(worldPos, worldNormal, eyePositionW, reflectionMatrix, vReflectionSize, vReflectionPosition);
 	#else
-    	return computeCubicCoords(worldPos, worldNormal, vEyePosition.xyz, reflectionMatrix);
+    	return computeCubicCoords(worldPos, worldNormal, eyePositionW, reflectionMatrix);
 	#endif
 #endif
 

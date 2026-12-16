@@ -67,8 +67,8 @@
             #else
                 #define refractionSampler2D mediump sampler2DArray
             #endif
-            #define sampleRefraction(s, c) texture(s, vec3(c, vEyeLayer))
-            #define sampleRefractionLod(s, c, l) textureLod(s, vec3(c, vEyeLayer), l)
+            #define sampleRefraction(s, c) texture(s, vec3(c, float(vEyeLayer)))
+            #define sampleRefractionLod(s, c, l) textureLod(s, vec3(c, float(vEyeLayer)), l)
             #define refractionProjectionCoords(p, view, refractionMatrix) eyeLayerProjectionCoords(p)
 
             uniform refractionSampler2D refractionSampler;

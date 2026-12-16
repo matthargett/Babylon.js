@@ -9,6 +9,10 @@ precision highp float;
 
 // Input
 varying vec3 vPositionW;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), to use the position of its eye
+    flat varying highp uint vEyeLayer;
+#endif
 
 #ifdef MAINUV1
     varying vec2 vMainUV1;
@@ -156,7 +160,12 @@ void main(void) {
 
 #include<clipPlaneFragment>
 
-    vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
+#ifdef MULTIVIEW
+    vec3 eyePositionW = vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz;
+#else
+    vec3 eyePositionW = vEyePosition.xyz;
+#endif
+    vec3 viewDirectionW = normalize(eyePositionW - vPositionW);
 
 // _____________________________ Normal Information ______________________________
 #ifdef NORMAL
@@ -185,7 +194,7 @@ void main(void) {
     vec4 reflectionColor = vec4(1., 1., 1., 1.);
     #ifdef REFLECTION
         #ifdef PROJECTED_GROUND
-            vec3 reflectionVector = project(viewDirectionW, vEyePosition.xyz);
+            vec3 reflectionVector = project(viewDirectionW, eyePositionW);
             reflectionVector = vec3(reflectionMatrix * vec4(reflectionVector, 1.));
         #else
             vec3 reflectionVector = computeReflectionCoords(vec4(vPositionW, 1.0), normalW);
@@ -298,7 +307,7 @@ void main(void) {
         vec3 reflectionAmount = vReflectionControl.xxx;
         vec3 reflectionReflectance0 = vReflectionControl.yyy;
         vec3 reflectionReflectance90 = vReflectionControl.zzz;
-        float VdotN = dot(normalize(vEyePosition.xyz), normalW);
+        float VdotN = dot(normalize(eyePositionW), normalW);
 
         vec3 planarReflectionFresnel = fresnelSchlickEnvironmentGGX(saturate(VdotN), reflectionReflectance0, reflectionReflectance90, 1.0);
         reflectionAmount *= planarReflectionFresnel;
@@ -313,7 +322,7 @@ void main(void) {
     #endif
 
     #ifdef OPACITYFRESNEL
-        float viewAngleToFloor = dot(normalW, normalize(vEyePosition.xyz - vBackgroundCenter));
+        float viewAngleToFloor = dot(normalW, normalize(eyePositionW - vBackgroundCenter));
 
         // Fade out the floor plane as the angle between the floor and the camera tends to 0 (starting from startAngle)
         const float startAngle = 0.1;

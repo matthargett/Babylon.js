@@ -71,6 +71,10 @@ attribute color: vec4f;
 
 // Output
 varying vPositionW: vec3f;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), flat: the fragment shader selects the position of its eye with it
+    flat varying vEyeLayer: u32;
+#endif
 #if DEBUGMODE > 0
     varying vClipSpacePosition: vec4f;
 #endif
@@ -203,7 +207,11 @@ fn main(input : VertexInputs) -> FragmentInputs {
     #if defined(USESPHERICALFROMREFLECTIONMAP) && defined(USESPHERICALINVERTEX)
         #if BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LAMBERT && BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LEGACY
             // Bend the normal towards the viewer based on the diffuse roughness
-            var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - vertexOutputs.vPositionW);
+            #ifdef MULTIVIEW
+                var viewDirectionW: vec3f = normalize(select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, gl_ViewID_OVR != 0u) - vertexOutputs.vPositionW);
+            #else
+                var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - vertexOutputs.vPositionW);
+            #endif
             var NdotV: f32 = max(dot(vertexOutputs.vNormalW, viewDirectionW), 0.0);
             var roughNormal: vec3f = mix(vertexOutputs.vNormalW, viewDirectionW, (0.5 * (1.0 - NdotV)) * uniforms.vBaseDiffuseRoughness);
             var reflectionVector: vec3f =  (uniforms.reflectionMatrix *  vec4f(roughNormal, 0)).xyz;
@@ -221,6 +229,7 @@ fn main(input : VertexInputs) -> FragmentInputs {
 #define CUSTOM_VERTEX_UPDATE_WORLDPOS
 
 #ifdef MULTIVIEW
+	vertexOutputs.vEyeLayer = gl_ViewID_OVR;
 	if (gl_ViewID_OVR == 0u) {
 		vertexOutputs.position = scene.viewProjection * worldPos;
 	} else {

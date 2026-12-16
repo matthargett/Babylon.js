@@ -689,6 +689,66 @@ describe("WebGPUShaderProcessorWGSL", () => {
             expect(tightRes.fragmentCode).toContain("scene.vEyePosition.w");
         });
 
+        // The multiview materials (PBR, OpenPBR, Standard, Background) select the position of the eye of the view they render in that
+        // form, so that the Adreno 5xx workaround forwards it from the vertex shader rather than leaving the UBO reads in place.
+        const MaterialEyeSelect = "select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u)";
+
+        it("finds the right eye's position only in the eye selection the multiview materials' WGSL shaders write", () => {
+            const shaders = [
+                "ShadersInclude/pbrBlockNormalGeometric.fx",
+                "ShadersInclude/reflectionFunction.fx",
+                "ShadersInclude/openpbrIblFunctions.fx",
+                "default.fragment.fx",
+                "background.fragment.fx",
+            ];
+            for (const shader of shaders) {
+                const source = readFileSync(new URL(`../../../../src/ShadersWGSL/${shader}`, import.meta.url), "utf8");
+                const reads = source.split("scene.vEyePositionR").length - 1;
+                expect(reads, shader).toBeGreaterThan(0);
+                expect(source.split(MaterialEyeSelect).length - 1, shader).toBe(reads);
+            }
+        });
+
+        it("forwards the eye selection of the multiview materials, packing the left eye's w", () => {
+            const mvSceneUbo =
+                "struct Scene {\n" +
+                "  viewProjection : mat4x4<f32>,\n" +
+                "  viewProjectionR : mat4x4<f32>,\n" +
+                "  vEyePosition : vec4<f32>,\n" +
+                "  vEyePositionR : vec4<f32>,\n" +
+                "};\n" +
+                "var<uniform> scene : Scene;\n";
+            const vertex =
+                mvSceneUbo +
+                "@vertex\nfn main(input : VertexInputs) -> FragmentInputs {\n" +
+                "  vertexOutputs.vEyeLayer = vertexInputs.instanceIndex;\n" +
+                "  vertexOutputs.position = vec4<f32>(0.0, 0.0, 0.0, 1.0);\n" +
+                "}\n";
+            // as pbrBlockNormalGeometric: the direction to the eye, and the left eye's w for the facing of a normal from derivatives
+            const fragment =
+                mvSceneUbo +
+                "@fragment\nfn main(input : FragmentInputs) -> FragmentOutputs {\n" +
+                `  var viewDirectionW: vec3f = normalize(${MaterialEyeSelect} - vec3f(0.0));\n` +
+                "  fragmentOutputs.color = vec4<f32>(viewDirectionW, scene.vEyePosition.w);\n" +
+                "}\n";
+
+            processor.useVertexEyePosition = true;
+            processor.varyingProcessor("flat varying vEyeLayer: u32;", false, {});
+            const result = processor.finalizeShaders(vertex, fragment);
+            expect(result.vertexCode).toContain(
+                "  if (vertexOutputs.vEyeLayer != 0u) {\n" +
+                    "    vertexOutputs.vEyePositionVertex_ = scene.vEyePositionR;\n" +
+                    "    vertexOutputs.vEyePositionVertex_.w = scene.vEyePosition.w;\n" +
+                    "  } else {\n" +
+                    "    vertexOutputs.vEyePositionVertex_ = scene.vEyePosition;\n" +
+                    "  }"
+            );
+            expect(result.vertexCode).not.toContain("vEyePositionWVertex_");
+            expect(result.fragmentCode).toContain("normalize(fragmentInputs.vEyePositionVertex_.xyz - vec3f(0.0))");
+            expect(result.fragmentCode).toContain("fragmentInputs.vEyePositionVertex_.w");
+            expect(result.fragmentCode).not.toMatch(/scene\.vEyePosition/);
+        });
+
         it("preserves fragment multiview select untouched when vertex-side multiview checks fail or fragment has non-select vEyePositionR reads", () => {
             const mvSceneUbo =
                 "struct Scene {\n" +

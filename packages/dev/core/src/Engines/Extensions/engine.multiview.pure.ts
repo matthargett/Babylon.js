@@ -31,6 +31,8 @@ export function RegisterEngineMultiview(): void {
         ubo.addUniform("view", 16);
         ubo.addUniform("projection", 16);
         ubo.addUniform("vEyePosition", 4);
+        // the position of the right eye: vEyePosition holds the left eye's (see Scene.finalizeSceneUbo)
+        ubo.addUniform("vEyePositionR", 4);
         ubo.addUniform("inverseProjection", 16);
         // the temporal data of the view, declared by the WGSL scene UBO (see Scene.finalizeSceneUbo): the layouts must match
         if (engine.isWebGPU) {

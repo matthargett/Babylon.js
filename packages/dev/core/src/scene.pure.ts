@@ -1342,7 +1342,20 @@ export class Scene implements IAnimatable, IClipPlanesHolder, IAssetContainer {
         const eyePosition = this.bindEyePosition(null);
 
         const offset = this.floatingOriginOffset;
-        ubo.updateFloat4("vEyePosition", eyePosition.x - offset.x, eyePosition.y - offset.y, eyePosition.z - offset.z, eyePosition.w);
+        // A UBO of two views (multiview) holds the position of each eye: the left eye's in vEyePosition and the right eye's in vEyePositionR, which the
+        // shaders select by the view they render, so that each eye sees its own specular highlights, reflections and parallax, as when the eyes
+        // are rendered one at a time. A pass that renders a single view into it (or a forced view position) gives both views the same position.
+        let leftEye: Vector3 | Vector4 = eyePosition;
+        if (ubo.has("vEyePositionR")) {
+            let rightEye: Vector3 | Vector4 = eyePosition;
+            const rigCameras = this._activeCamera?._rigCameras;
+            if (this._transformIsStereo && !this._forcedViewPosition && rigCameras && rigCameras.length > 1) {
+                leftEye = rigCameras[0].globalPosition;
+                rightEye = rigCameras[1].globalPosition;
+            }
+            ubo.updateFloat4("vEyePositionR", rightEye.x - offset.x, rightEye.y - offset.y, rightEye.z - offset.z, eyePosition.w);
+        }
+        ubo.updateFloat4("vEyePosition", leftEye.x - offset.x, leftEye.y - offset.y, leftEye.z - offset.z, eyePosition.w);
 
         // The temporal data of the view, read by WGSL shaders only (WebGPU): the camera's view-projection in the previous frame and the TAA jitter.
         // A pass that does not render the camera's view (shadow map, mirror, probe face) gets no camera motion and no jitter.

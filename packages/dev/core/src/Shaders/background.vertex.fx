@@ -18,6 +18,10 @@ attribute vec3 normal;
 
 // Output
 varying vec3 vPositionW;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), flat: the fragment shader selects the position of its eye with it
+    flat varying highp uint vEyeLayer;
+#endif
 #ifdef NORMAL
 varying vec3 vNormalW;
 #endif
@@ -69,6 +73,7 @@ void main(void) {
 #include<bakedVertexAnimation>
 
 #ifdef MULTIVIEW
+	vEyeLayer = gl_ViewID_OVR;
 	if (gl_ViewID_OVR == 0u) {
 		gl_Position = viewProjection * finalWorld * vec4(position, 1.0);
 	} else {
