@@ -888,6 +888,20 @@ describe("GeometryBufferRenderer micro-surface texture", () => {
             expect(subMesh.effect!.defines.split("\n")).toContain("#define PARALLAX");
         });
     });
+
+    it("keeps the micro-surface alone under parallax on a mesh with vertex tangents, where the geometry pass leaves the parallax out", async () => {
+        await withMicroSurfaceAsync(async ({ engine, renderer, material, subMesh }) => {
+            engine.getCaps().standardDerivatives = true;
+            material.microSurfaceTexture!.coordinatesIndex = 0;
+            material.albedoTexture = new BaseTexture(subMesh.getMesh().getScene());
+            material.bumpTexture = new BaseTexture(subMesh.getMesh().getScene());
+            material.useParallax = true;
+            const mesh = subMesh.getMesh() as any;
+            mesh.setVerticesData(VertexBuffer.TangentKind, new Array(mesh.getTotalVertices() * 4).fill(1));
+            expect(await getSourcesAsync(renderer, subMesh)).toMatchObject({ automatic: false, map: null });
+            expect(subMesh.effect!.defines.split("\n")).not.toContain("#define PARALLAX");
+        });
+    });
 });
 
 describe("GeometryBufferRenderer parallax", () => {
@@ -910,8 +924,11 @@ describe("GeometryBufferRenderer parallax", () => {
     }
 
     // The parallax defines of the effect isReady builds for a box with the material
-    async function parallaxDefinesAsync(renderer: GeometryBufferRenderer, scene: Scene, material: PBRMaterial | StandardMaterial): Promise<string[]> {
+    async function parallaxDefinesAsync(renderer: GeometryBufferRenderer, scene: Scene, material: PBRMaterial | StandardMaterial, withTangents = false): Promise<string[]> {
         const mesh = CreateBox("box", {}, scene);
+        if (withTangents) {
+            mesh.setVerticesData(VertexBuffer.TangentKind, new Array(mesh.getTotalVertices() * 4).fill(1));
+        }
         mesh.material = material;
         const subMesh = mesh.subMeshes[0];
         await vi.waitFor(() => expect(renderer.isReady(subMesh, false)).toBe(true));
@@ -966,6 +983,16 @@ describe("GeometryBufferRenderer parallax", () => {
             const noParallax = pbrMaterial(scene);
             noParallax.useParallax = false;
             expect(await parallaxDefinesAsync(renderer, scene, noParallax)).toEqual([]);
+        });
+    });
+
+    it("leaves the parallax out on a mesh with vertex tangents, whose frame the materials displace the coordinates in", async () => {
+        await withRendererAsync(async ({ scene, renderer }) => {
+            expect(await parallaxDefinesAsync(renderer, scene, pbrMaterial(scene), true)).toEqual([]);
+            const standard = new StandardMaterial("standard", scene);
+            standard.bumpTexture = new BaseTexture(scene);
+            standard.useParallax = true;
+            expect(await parallaxDefinesAsync(renderer, scene, standard, true)).toEqual([]);
         });
     });
 });
