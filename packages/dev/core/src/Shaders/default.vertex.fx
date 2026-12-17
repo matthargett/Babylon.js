@@ -45,6 +45,10 @@ attribute vec4 color;
 
 // Output
 varying vec3 vPositionW;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), flat: the fragment shader selects the position of its eye with it
+    flat varying highp uint vEyeLayer;
+#endif
 #ifdef NORMAL
 varying vec3 vNormalW;
 #endif
@@ -141,6 +145,7 @@ void main(void) {
 #define CUSTOM_VERTEX_UPDATE_WORLDPOS
 
 #ifdef MULTIVIEW
+	vEyeLayer = gl_ViewID_OVR;
 	if (gl_ViewID_OVR == 0u) {
 		gl_Position = viewProjection * worldPos;
 	} else {

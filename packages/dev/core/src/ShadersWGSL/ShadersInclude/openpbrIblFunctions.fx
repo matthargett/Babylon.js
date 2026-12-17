@@ -311,7 +311,11 @@
                     } else {
                         sampleDirection = reflect(-viewDirectionW, bentNormal);
                     }
-                    let originalViewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - positionW);
+                    #ifdef MULTIVIEW
+                        let originalViewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - positionW);
+                    #else
+                        let originalViewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - positionW);
+                    #endif
                     let mappingNormalCandidate: vec3f = originalViewDirectionW + sampleDirection;
                     var mappingNormal: vec3f;
                     if (dot(mappingNormalCandidate, mappingNormalCandidate) > Epsilon) {

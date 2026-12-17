@@ -304,7 +304,11 @@
                     } else {
                         sampleDirection = reflect(-viewDirectionW, bentNormal);
                     }
-                    vec3 originalViewDirectionW = normalize(vEyePosition.xyz - positionW);
+                    #ifdef MULTIVIEW
+                        vec3 originalViewDirectionW = normalize((vEyeLayer == 0u ? vEyePositionL.xyz : vEyePositionR.xyz) - positionW);
+                    #else
+                        vec3 originalViewDirectionW = normalize(vEyePosition.xyz - positionW);
+                    #endif
                     vec3 mappingNormalCandidate = originalViewDirectionW + sampleDirection;
                     vec3 mappingNormal;
                     if (dot(mappingNormalCandidate, mappingNormalCandidate) > Epsilon) {

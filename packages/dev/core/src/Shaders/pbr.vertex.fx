@@ -79,9 +79,10 @@ attribute vec4 color;
 
 // Output
 varying vec3 vPositionW;
-#if defined(MULTIVIEW) && (defined(REFRACTED_BACKGROUND_EYE_LAYERS) || defined(SS_REFRACTIONMAP_EYE_LAYERS))
-    // the layer of the eye in the textures holding the view of each eye
-    varying float vEyeLayer;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), flat: the fragment shader selects the position of its eye with it, and
+    // the layer of its eye in the textures holding the view of each eye
+    flat varying highp uint vEyeLayer;
 #endif
 #if DEBUGMODE > 0
     varying vec4 vClipSpacePosition;
@@ -190,7 +191,11 @@ void main(void) {
     #if defined(USESPHERICALFROMREFLECTIONMAP) && defined(USESPHERICALINVERTEX)
         #if BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LAMBERT && BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LEGACY
             // Bend the normal towards the viewer based on the diffuse roughness
-            vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
+            #ifdef MULTIVIEW
+                vec3 viewDirectionW = normalize((gl_ViewID_OVR == 0u ? vEyePositionL.xyz : vEyePositionR.xyz) - vPositionW);
+            #else
+                vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
+            #endif
 
             float NdotV = max(dot(vNormalW, viewDirectionW), 0.0);
             vec3 roughNormal = mix(vNormalW, viewDirectionW, (0.5 * (1.0 - NdotV)) * baseDiffuseRoughness);
@@ -207,8 +212,8 @@ void main(void) {
 
 #define CUSTOM_VERTEX_UPDATE_WORLDPOS
 
-#if defined(MULTIVIEW) && (defined(REFRACTED_BACKGROUND_EYE_LAYERS) || defined(SS_REFRACTIONMAP_EYE_LAYERS))
-    vEyeLayer = float(gl_ViewID_OVR);
+#ifdef MULTIVIEW
+    vEyeLayer = gl_ViewID_OVR;
 #endif
 
 #ifdef MULTIVIEW

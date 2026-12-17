@@ -7,6 +7,10 @@
 
 // Input
 varying vPositionW: vec3f;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), to use the position of its eye
+    flat varying vEyeLayer: u32;
+#endif
 
 #ifdef NORMAL
 varying vNormalW: vec3f;
@@ -101,7 +105,11 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
 
 #include<clipPlaneFragment>
 
+#ifdef MULTIVIEW
+	var viewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - fragmentInputs.vPositionW);
+#else
 	var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - fragmentInputs.vPositionW);
+#endif
 
 	// Base color
 	var baseColor: vec4f =  vec4f(1., 1., 1., 1.);

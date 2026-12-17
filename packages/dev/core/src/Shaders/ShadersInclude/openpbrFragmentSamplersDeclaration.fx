@@ -51,7 +51,7 @@
         #else
             uniform mediump sampler2DArray backgroundRefractionSampler;
         #endif
-        #define sampleBackgroundRefraction(c, l) textureLod(backgroundRefractionSampler, vec3(c, vEyeLayer), l)
+        #define sampleBackgroundRefraction(c, l) textureLod(backgroundRefractionSampler, vec3(c, float(vEyeLayer)), l)
         #define backgroundRefractionUVW(p) eyeLayerProjectionCoords(p)
     #else
         uniform sampler2D backgroundRefractionSampler;

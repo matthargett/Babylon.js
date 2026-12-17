@@ -3,6 +3,10 @@
 
 // Input
 varying vPositionW: vec3f;
+#ifdef MULTIVIEW
+    // the view rendered (0: the left eye, 1: the right eye), to use the position of its eye
+    flat varying vEyeLayer: u32;
+#endif
 
 #ifdef MAINUV1
     varying vMainUV1: vec2f;
@@ -148,7 +152,12 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
 
 #include<clipPlaneFragment>
 
-    var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - input.vPositionW);
+#ifdef MULTIVIEW
+    let eyePositionW: vec3f = select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
+#else
+    let eyePositionW: vec3f = scene.vEyePosition.xyz;
+#endif
+    var viewDirectionW: vec3f = normalize(eyePositionW - input.vPositionW);
 
 // _____________________________ Normal Information ______________________________
 #ifdef NORMAL
@@ -177,7 +186,7 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
     var reflectionColor: vec4f =  vec4f(1., 1., 1., 1.);
     #ifdef REFLECTION
         #ifdef PROJECTED_GROUND
-            var reflectionVector: vec3f = project(viewDirectionW, scene.vEyePosition.xyz);
+            var reflectionVector: vec3f = project(viewDirectionW, eyePositionW);
             reflectionVector =  (uniforms.reflectionMatrix * vec4f(reflectionVector, 1.)).xyz;
         #else
             var reflectionVector: vec3f = computeReflectionCoords( vec4f(fragmentInputs.vPositionW, 1.0), normalW);
@@ -290,7 +299,7 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
         var reflectionAmount: vec3f = uniforms.vReflectionControl.xxx;
         var reflectionReflectance0: vec3f = uniforms.vReflectionControl.yyy;
         var reflectionReflectance90: vec3f = uniforms.vReflectionControl.zzz;
-        var VdotN: f32 = dot(normalize(scene.vEyePosition.xyz), normalW);
+        var VdotN: f32 = dot(normalize(eyePositionW), normalW);
 
         var planarReflectionFresnel: vec3f = fresnelSchlickEnvironmentGGX(saturate(VdotN), reflectionReflectance0, reflectionReflectance90, 1.0);
         reflectionAmount *= planarReflectionFresnel;
@@ -305,7 +314,7 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
     #endif
 
     #ifdef OPACITYFRESNEL
-        var viewAngleToFloor: f32 = dot(normalW, normalize(scene.vEyePosition.xyz - uniforms.vBackgroundCenter));
+        var viewAngleToFloor: f32 = dot(normalW, normalize(eyePositionW - uniforms.vBackgroundCenter));
 
         // Fade out the floor plane as the angle between the floor and the camera tends to 0 (starting from startAngle)
         const startAngle: f32 = 0.1;
