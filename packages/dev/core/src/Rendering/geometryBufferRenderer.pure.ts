@@ -248,6 +248,15 @@ export class GeometryBufferRenderer {
      */
     public generateNormalsInWorldSpace = false;
 
+    /**
+     * Gets or sets whether the geometry pass reproduces the parallax of StandardMaterial and PBRMaterial (default: true): it displaces the
+     * coordinates of the bump, reflectivity, albedo and alpha test textures as the material does, so that the normals, reflectivity and
+     * cutouts of the G buffer match the color pass. With parallax occlusion, that runs the material's ray march (up to 15 bump texture
+     * fetches per fragment) a second time, in the geometry pass: set it to false to leave the parallax out of the G buffer, as before it
+     * was reproduced (its normals then ignore the displacement, and the micro-surface of PBRMaterial's textures is kept alone under parallax).
+     */
+    public reproduceMaterialParallax = true;
+
     private _normalsAreUnsigned = false;
 
     /**
@@ -840,13 +849,13 @@ export class GeometryBufferRenderer {
      * _getMaterialParallaxMode), from the direction to the eye of the view it renders (the scene UBO's eye position), so that its
      * normals and reflectivity are those of the color pass, for each eye in stereo. The geometry pass has no vertex tangents: on a
      * mesh with tangents, the material displaces the coordinates in their frame, which the geometry pass can't reproduce (it derives
-     * its frame from the bump texture's coordinates), so it leaves the parallax out there.
+     * its frame from the bump texture's coordinates), so it leaves the parallax out there, and wherever reproduceMaterialParallax is false.
      * @param material the material of the submesh
      * @param mesh the mesh rendered
      * @returns 0 without parallax, 1 for the parallax offset, 2 for the parallax occlusion
      */
     private _getParallaxMode(material: any, mesh: AbstractMesh): number {
-        return mesh.isVerticesDataPresent(VertexBuffer.TangentKind) ? 0 : this._getMaterialParallaxMode(material);
+        return !this.reproduceMaterialParallax || mesh.isVerticesDataPresent(VertexBuffer.TangentKind) ? 0 : this._getMaterialParallaxMode(material);
     }
 
     /**

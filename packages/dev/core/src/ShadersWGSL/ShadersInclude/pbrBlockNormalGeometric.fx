@@ -1,6 +1,6 @@
 #ifdef MULTIVIEW
     // the direction to the eye of the view rendered
-    var viewDirectionW: vec3f = normalize(select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - input.vPositionW);
+    var viewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - input.vPositionW);
 #else
     var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - input.vPositionW);
 #endif

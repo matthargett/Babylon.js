@@ -106,7 +106,7 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
 #include<clipPlaneFragment>
 
 #ifdef MULTIVIEW
-	var viewDirectionW: vec3f = normalize(select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - fragmentInputs.vPositionW);
+	var viewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - fragmentInputs.vPositionW);
 #else
 	var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - fragmentInputs.vPositionW);
 #endif

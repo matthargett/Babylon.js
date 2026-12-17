@@ -1,6 +1,6 @@
 #ifdef MULTIVIEW
     // the direction to the eye of the view rendered
-    vec3 viewDirectionW = normalize((vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz) - vPositionW);
+    vec3 viewDirectionW = normalize((vEyeLayer == 0u ? vEyePositionL.xyz : vEyePositionR.xyz) - vPositionW);
 #else
     vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
 #endif

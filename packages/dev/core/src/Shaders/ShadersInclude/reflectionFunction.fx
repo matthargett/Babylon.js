@@ -106,7 +106,7 @@ vec3 computeReflectionCoords(vec4 worldPos, vec3 worldNormal)
 #if defined(REFLECTIONMAP_EQUIRECTANGULAR) || defined(REFLECTIONMAP_PLANAR) || defined(REFLECTIONMAP_CUBIC)
 	#ifdef MULTIVIEW
 		// the position of the eye of the view rendered
-		vec3 eyePositionW = vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz;
+		vec3 eyePositionW = vEyeLayer == 0u ? vEyePositionL.xyz : vEyePositionR.xyz;
 	#else
 		vec3 eyePositionW = vEyePosition.xyz;
 	#endif

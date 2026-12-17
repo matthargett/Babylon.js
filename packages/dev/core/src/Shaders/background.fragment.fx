@@ -161,7 +161,7 @@ void main(void) {
 #include<clipPlaneFragment>
 
 #ifdef MULTIVIEW
-    vec3 eyePositionW = vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz;
+    vec3 eyePositionW = vEyeLayer == 0u ? vEyePositionL.xyz : vEyePositionR.xyz;
 #else
     vec3 eyePositionW = vEyePosition.xyz;
 #endif

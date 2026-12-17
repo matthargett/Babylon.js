@@ -106,7 +106,7 @@ fn computeReflectionCoords(worldPos: vec4f, worldNormal: vec3f) -> vec3f
 #if defined(REFLECTIONMAP_EQUIRECTANGULAR) || defined(REFLECTIONMAP_PLANAR) || defined(REFLECTIONMAP_CUBIC)
 	#ifdef MULTIVIEW
 		// the position of the eye of the view rendered
-		let eyePositionW: vec3f = select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
+		let eyePositionW: vec3f = select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
 	#else
 		let eyePositionW: vec3f = scene.vEyePosition.xyz;
 	#endif

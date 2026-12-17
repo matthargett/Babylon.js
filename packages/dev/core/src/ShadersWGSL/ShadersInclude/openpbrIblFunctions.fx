@@ -312,7 +312,7 @@
                         sampleDirection = reflect(-viewDirectionW, bentNormal);
                     }
                     #ifdef MULTIVIEW
-                        let originalViewDirectionW: vec3f = normalize(select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - positionW);
+                        let originalViewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u) - positionW);
                     #else
                         let originalViewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - positionW);
                     #endif

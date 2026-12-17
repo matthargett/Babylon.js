@@ -889,6 +889,19 @@ describe("GeometryBufferRenderer micro-surface texture", () => {
         });
     });
 
+    it("keeps the micro-surface alone under parallax when reproduceMaterialParallax is false", async () => {
+        await withMicroSurfaceAsync(async ({ engine, renderer, material, subMesh }) => {
+            engine.getCaps().standardDerivatives = true;
+            material.microSurfaceTexture!.coordinatesIndex = 0;
+            material.albedoTexture = new BaseTexture(subMesh.getMesh().getScene());
+            material.bumpTexture = new BaseTexture(subMesh.getMesh().getScene());
+            material.useParallax = true;
+            renderer.reproduceMaterialParallax = false;
+            expect(await getSourcesAsync(renderer, subMesh)).toMatchObject({ automatic: false, map: null });
+            expect(subMesh.effect!.defines.split("\n")).not.toContain("#define PARALLAX");
+        });
+    });
+
     it("keeps the micro-surface alone under parallax on a mesh with vertex tangents, where the geometry pass leaves the parallax out", async () => {
         await withMicroSurfaceAsync(async ({ engine, renderer, material, subMesh }) => {
             engine.getCaps().standardDerivatives = true;
@@ -983,6 +996,17 @@ describe("GeometryBufferRenderer parallax", () => {
             const noParallax = pbrMaterial(scene);
             noParallax.useParallax = false;
             expect(await parallaxDefinesAsync(renderer, scene, noParallax)).toEqual([]);
+        });
+    });
+
+    it("leaves the parallax out when reproduceMaterialParallax is false, and takes it back when it is true again", async () => {
+        await withRendererAsync(async ({ scene, renderer }) => {
+            const material = pbrMaterial(scene);
+            material.useParallaxOcclusion = true;
+            renderer.reproduceMaterialParallax = false;
+            expect(await parallaxDefinesAsync(renderer, scene, material)).toEqual([]);
+            renderer.reproduceMaterialParallax = true;
+            expect(await parallaxDefinesAsync(renderer, scene, material)).toEqual(["#define PARALLAX", "#define PARALLAXOCCLUSION"]);
         });
     });
 

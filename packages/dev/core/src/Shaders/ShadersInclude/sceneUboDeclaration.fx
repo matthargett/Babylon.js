@@ -1,6 +1,6 @@
 layout(std140, column_major) uniform;
 
-// In multiview, vEyePosition is the position of the left eye and vEyePositionR the one of the right eye (see Scene.finalizeSceneUbo)
+// vEyePosition is the position of the camera (in multiview, the head's); in multiview, vEyePositionL and vEyePositionR are the positions of the eyes (see Scene.finalizeSceneUbo)
 
 uniform Scene {
     mat4 viewProjection;
@@ -11,6 +11,7 @@ uniform Scene {
 	mat4 projection;
     vec4 vEyePosition;
 #ifdef MULTIVIEW
+    vec4 vEyePositionL;
     vec4 vEyePositionR;
 #endif
 	mat4 inverseProjection;

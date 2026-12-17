@@ -153,7 +153,7 @@ fn main(input: FragmentInputs) -> FragmentOutputs {
 #include<clipPlaneFragment>
 
 #ifdef MULTIVIEW
-    let eyePositionW: vec3f = select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
+    let eyePositionW: vec3f = select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, fragmentInputs.vEyeLayer != 0u);
 #else
     let eyePositionW: vec3f = scene.vEyePosition.xyz;
 #endif

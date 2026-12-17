@@ -251,12 +251,12 @@ describe("Stereo rendering", () => {
     });
 
     describe("eye positions", () => {
-        // The eye positions the scene UBO holds: the left eye's (or the only one's) and the right eye's
-        function EyePositions(): { left: number[]; right: number[] | null } {
+        // The positions the scene UBO holds: the camera's (the head's, in multiview), and in multiview the left eye's and the right eye's
+        function EyePositions(): { head: number[]; left: number[] | null; right: number[] | null } {
             const ubo = scene.getSceneUniformBuffer() as any;
             const at = (name: string) =>
                 ubo.has(name) ? Array.from(ubo._bufferData.subarray(ubo._uniformLocations[name], ubo._uniformLocations[name] + 4) as Float32Array) : null;
-            return { left: at("vEyePosition")!, right: at("vEyePositionR") };
+            return { head: at("vEyePosition")!, left: at("vEyePositionL"), right: at("vEyePositionR") };
         }
 
         // A position in the UBO, as float32
@@ -275,8 +275,17 @@ describe("Stereo rendering", () => {
             expect(eyes.left).toEqual(Position(left.globalPosition, -1));
             expect(eyes.right).toEqual(Position(right.globalPosition, -1));
             // not the head's: both eyes would see the same highlights
-            expect(eyes.left[0]).not.toBeCloseTo(parent.globalPosition.x, 3);
-            expect(eyes.right![0]).not.toBeCloseTo(eyes.left[0], 3);
+            expect(eyes.left![0]).not.toBeCloseTo(parent.globalPosition.x, 3);
+            expect(eyes.right![0]).not.toBeCloseTo(eyes.left![0], 3);
+        });
+
+        it("keeps the head's position in vEyePosition in multiview, for the shaders that read a single position", () => {
+            const { parent } = CreateRig(scene, true);
+            scene._createMultiviewUbo();
+            scene.updateTransformMatrix(true);
+            scene.finalizeSceneUbo();
+
+            expect(EyePositions().head).toEqual(Position(parent.globalPosition, -1));
         });
 
         it("moves the right eye's position with the right eye alone", () => {
@@ -317,6 +326,7 @@ describe("Stereo rendering", () => {
             scene.finalizeSceneUbo();
 
             const eyes = EyePositions();
+            expect(eyes.head).toEqual(Position(forced, -1));
             expect(eyes.left).toEqual(Position(forced, -1));
             expect(eyes.right).toEqual(Position(forced, -1));
         });
@@ -327,7 +337,8 @@ describe("Stereo rendering", () => {
             scene.finalizeSceneUbo();
 
             const eyes = EyePositions();
-            expect(eyes.left).toEqual(Position(parent.globalPosition, -1));
+            expect(eyes.head).toEqual(Position(parent.globalPosition, -1));
+            expect(eyes.left).toBeNull();
             expect(eyes.right).toBeNull();
         });
     });

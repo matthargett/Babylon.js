@@ -305,7 +305,7 @@
                         sampleDirection = reflect(-viewDirectionW, bentNormal);
                     }
                     #ifdef MULTIVIEW
-                        vec3 originalViewDirectionW = normalize((vEyeLayer == 0u ? vEyePosition.xyz : vEyePositionR.xyz) - positionW);
+                        vec3 originalViewDirectionW = normalize((vEyeLayer == 0u ? vEyePositionL.xyz : vEyePositionR.xyz) - positionW);
                     #else
                         vec3 originalViewDirectionW = normalize(vEyePosition.xyz - positionW);
                     #endif

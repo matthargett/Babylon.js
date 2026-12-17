@@ -192,7 +192,7 @@ void main(void) {
         #if BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LAMBERT && BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LEGACY
             // Bend the normal towards the viewer based on the diffuse roughness
             #ifdef MULTIVIEW
-                vec3 viewDirectionW = normalize((gl_ViewID_OVR == 0u ? vEyePosition.xyz : vEyePositionR.xyz) - vPositionW);
+                vec3 viewDirectionW = normalize((gl_ViewID_OVR == 0u ? vEyePositionL.xyz : vEyePositionR.xyz) - vPositionW);
             #else
                 vec3 viewDirectionW = normalize(vEyePosition.xyz - vPositionW);
             #endif

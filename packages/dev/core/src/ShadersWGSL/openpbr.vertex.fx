@@ -208,7 +208,7 @@ fn main(input : VertexInputs) -> FragmentInputs {
         #if BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LAMBERT && BASE_DIFFUSE_MODEL != BRDF_DIFFUSE_MODEL_LEGACY
             // Bend the normal towards the viewer based on the diffuse roughness
             #ifdef MULTIVIEW
-                var viewDirectionW: vec3f = normalize(select(scene.vEyePosition.xyz, scene.vEyePositionR.xyz, gl_ViewID_OVR != 0u) - vertexOutputs.vPositionW);
+                var viewDirectionW: vec3f = normalize(select(scene.vEyePositionL.xyz, scene.vEyePositionR.xyz, gl_ViewID_OVR != 0u) - vertexOutputs.vPositionW);
             #else
                 var viewDirectionW: vec3f = normalize(scene.vEyePosition.xyz - vertexOutputs.vPositionW);
             #endif
